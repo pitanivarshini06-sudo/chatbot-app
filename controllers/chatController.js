@@ -1,61 +1,53 @@
-const db = require('../config/db');
+const { createMessage, getAllMessages, getMessageById, updateMessage, deleteMessage } = require('../models/messageModel');
 
+// CREATE
 exports.createChat = async (req, res) => {
     try {
-        const connection = await db;
         const { user_message, bot_reply } = req.body;
-
-        await connection.query(
-            "INSERT INTO chats(user_message, bot_reply, user_id) VALUES (?,?,?)",
-            [user_message, bot_reply, req.user.id]
-        );
-
-        res.json({
-            message: "Chat Created"
-        });
+        await createMessage(user_message, bot_reply, req.user.id);
+        res.status(201).json({ message: "Chat Created" });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 };
 
-
-// GET ALL CHATS
+// GET ALL
 exports.getAllChats = async (req, res) => {
     try {
-        const connection = await db;
-        const [rows] = await connection.execute("SELECT * FROM chats WHERE user_id=? ORDER BY id DESC", [req.user.id]);
-        res.json(rows);
+        const chats = await getAllMessages(req.user.id);
+        res.json(chats);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 };
 
+// GET BY ID
 exports.getChatById = async (req, res) => {
     try {
-        const connection = await db;
-        const [rows] = await connection.execute( "SELECT * FROM chats WHERE id=? AND user_id=?", [req.params.id, req.user.id]);
-        res.json(rows[0]);
+        const chat = await getMessageById(req.params.id, req.user.id);
+        if (!chat) return res.status(404).json({ message: "Chat not found" });
+        res.json(chat);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 };
-// UPDATE CHAT
+
+// UPDATE
 exports.updateChat = async (req, res) => {
     try {
-        const connection = await db;
         const { user_message, bot_reply } = req.body;
-        await connection.execute("UPDATE chats SET user_message=?, bot_reply=? WHERE id=? AND user_id=?",[user_message, bot_reply, req.params.id, req.user.id]);
-        res.json({message: "Chat Updated"});
+        await updateMessage(req.params.id, req.user.id, user_message, bot_reply);
+        res.json({ message: "Chat Updated" });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
 };
-// DELETE CHAT
+
+// DELETE
 exports.deleteChat = async (req, res) => {
     try {
-        const connection = await db;
-        await connection.execute("DELETE FROM chats WHERE id=? AND user_id=?", [req.params.id, req.user.id]);
-        res.json({message: "Chat Deleted"});
+        await deleteMessage(req.params.id, req.user.id);
+        res.json({ message: "Chat Deleted" });
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
